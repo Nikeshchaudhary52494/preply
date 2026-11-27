@@ -206,6 +206,48 @@ describe("question sets", () => {
     expect(r.errors).toEqual([]);
   });
 
+  test("a long shared instruction does not make different questions repeats", () => {
+    // Real pairs from generated mocks that a words-only rule wrongly flagged.
+    const instruction =
+      "Read the given statements and conclusions carefully. Assuming that the information given in the statements is true, even if it appears to be at variance with commonly known facts, decide which of the given conclusions logically follow(s) from the statements.";
+    const conclusions = {
+      A: "Only conclusion I follows",
+      B: "Only conclusion II follows",
+      C: "Both conclusions I and II follow",
+      D: "Neither conclusion I nor II follows",
+    };
+    const syllogism = (body: string) => ({
+      ...valid,
+      question_text: `${instruction}\n${body}`,
+      options: conclusions,
+    });
+    const seating = (text: string, options: string[]) => ({
+      ...valid,
+      question_text: text,
+      options: { A: options[0], B: options[1], C: options[2], D: options[3] },
+    });
+    const r = parseQuestionSet(
+      [
+        syllogism(
+          "Statements:\nAll kings are queens.\nAll queens are rooks.\nSome rooks are pawns.\nConclusions:\nI. All kings are rooks.\nII. Some pawns are kings.",
+        ),
+        syllogism(
+          "Statements:\nAll pens are books.\nSome books are copies.\nConclusions:\nI. Some pens are copies.\nII. Some copies are books.",
+        ),
+        seating(
+          "Eight persons A, B, C, D, E, F, G and H are sitting around a circular table, all facing the centre. A sits opposite E. B sits second to the left of A. H sits immediately to the right of E. C sits opposite B. G sits immediately to the right of A. D is not an immediate neighbour of E. Who sits second to the right of F?",
+          ["G", "H", "E", "B"],
+        ),
+        seating(
+          "Eight persons A, B, C, D, E, F, G and H are sitting around a circular table, all facing away from the centre. A sits opposite F. D sits second to the right of A. H sits immediately to the left of F. B sits opposite D. G sits third to the right of B. C is not an immediate neighbour of A. Who sits immediately to the right of C?",
+          ["E", "B", "F", "H"],
+        ),
+      ],
+      "user_imported",
+    );
+    expect(r.errors).toEqual([]);
+  });
+
   test("errors identify the exact question and field", () => {
     const r = parseQuestionSet(
       {

@@ -103,29 +103,45 @@ export function questionKey(
 }
 
 // Repeat detection for a test and against the bank: a question is a repeat of an earlier one if
-// they share at least 3 of their 4 options and at least 80% of their words. That catches the
-// same question lightly reworded or with one option swapped ("next term in the letter series:
-// B, E, J, Q, Z" vs "next term in the series: B, E, J, Q, Z"), while generic stems with
-// different options ("Choose the correctly spelt word") and different questions that share
-// generic options ("Only I", "Only II", ...) stay distinct.
+// they share at least 3 of their 4 options, at least 80% of their words and at least 70% of their
+// consecutive word pairs. That catches the same question lightly reworded or with one option
+// swapped ("next term in the letter series: B, E, J, Q, Z" vs "next term in the series: B, E, J,
+// Q, Z"), while generic stems with different options ("Choose the correctly spelt word") and
+// different questions that share a long instruction and generic options (syllogisms, seating
+// puzzles, data sufficiency) stay distinct: the word-pair check is order-aware, so the shared
+// instruction can't outweigh different content.
 // ponytail: word-overlap heuristic; a fully paraphrased repeat slips through. Embeddings if needed.
+const overlap = (a: Set<string>, b: Set<string>) => {
+  let shared = 0;
+  for (const x of a) if (b.has(x)) shared++;
+  return shared / (a.size + b.size - shared || 1);
+};
+
 export function repeatFinder<V>() {
-  const seen: { words: Set<string>; options: string[]; value: V }[] = [];
-  const shape = (q: Pick<Question, "question_text" | "options">) => ({
-    words: new Set(normalizeQuestionText(q.question_text).split(" ")),
-    options: OPTION_LABELS.map((l) => normalizeOption(q.options[l])),
-  });
+  const seen: {
+    words: Set<string>;
+    pairs: Set<string>;
+    options: string[];
+    value: V;
+  }[] = [];
+  const shape = (q: Pick<Question, "question_text" | "options">) => {
+    const w = normalizeQuestionText(q.question_text).split(" ");
+    return {
+      words: new Set(w),
+      pairs: new Set(w.slice(1).map((x, i) => `${w[i]} ${x}`)),
+      options: OPTION_LABELS.map((l) => normalizeOption(q.options[l])),
+    };
+  };
   return {
     /** The value stored with the earlier question this one repeats, if any. */
     find(q: Pick<Question, "question_text" | "options">): V | undefined {
       const s = shape(q);
-      return seen.find((e) => {
-        if (e.options.filter((o) => s.options.includes(o)).length < 3)
-          return false;
-        let shared = 0;
-        for (const w of s.words) if (e.words.has(w)) shared++;
-        return shared / (e.words.size + s.words.size - shared) >= 0.8;
-      })?.value;
+      return seen.find(
+        (e) =>
+          e.options.filter((o) => s.options.includes(o)).length >= 3 &&
+          overlap(e.words, s.words) >= 0.8 &&
+          (s.pairs.size === 0 || overlap(e.pairs, s.pairs) >= 0.7),
+      )?.value;
     },
     add(q: Pick<Question, "question_text" | "options">, value: V) {
       seen.push({ ...shape(q), value });

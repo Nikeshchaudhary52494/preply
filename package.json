@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts",
     "test:e2e": "playwright test",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "import:paper": "node --env-file=.env --experimental-strip-types --no-warnings scripts/import-paper.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
