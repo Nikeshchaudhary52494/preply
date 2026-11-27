@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { formatAccuracy, formatDateTime } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { selectClass } from "@/lib/utils";
 import { startRevision } from "./actions";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const metadata: Metadata = { title: "Weekly revision" };
 
@@ -43,10 +43,9 @@ export default async function RevisionPage(props: PageProps<"/revision">) {
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Weekly revision</h1>
         <p className="text-muted-foreground text-sm">
-          Questions you answered incorrectly in the last 7 days (
-          {profile.timezone}). A question stays here until you answer it
-          correctly in a revision test. Your original attempts are never
-          changed, and revision is free.
+          Questions you answered incorrectly in the last 7 days. A question
+          stays here until you answer it correctly in a revision test. Your
+          original attempts are never changed, and revision is free.
         </p>
       </div>
 
@@ -84,31 +83,25 @@ export default async function RevisionPage(props: PageProps<"/revision">) {
             <form className="grid gap-3 sm:grid-cols-3 sm:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="exam">Exam</Label>
-                <select
-                  id="exam"
-                  name="exam"
-                  defaultValue={exam ?? ""}
-                  className={selectClass}
-                >
+                <NativeSelect id="exam" name="exam" defaultValue={exam ?? ""}>
                   <option value="">All exams</option>
                   {exams.map((e) => (
                     <option key={e}>{e}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="topic">Topic</Label>
-                <select
+                <NativeSelect
                   id="topic"
                   name="topic"
                   defaultValue={topic ?? ""}
-                  className={selectClass}
                 >
                   <option value="">All topics</option>
                   {topics.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <Button type="submit" variant="outline">
                 Filter

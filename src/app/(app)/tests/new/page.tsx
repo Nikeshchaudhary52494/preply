@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getProvider } from "@/lib/ai/config";
-import { getCatalog } from "@/lib/catalog";
 import { ReferenceFileUploader } from "@/components/reference-file-uploader";
 import { getCredits } from "@/lib/credits";
 import { listMyReferences } from "@/lib/references/process";
@@ -11,8 +10,7 @@ export const metadata: Metadata = { title: "Create test" };
 export const maxDuration = 300;
 
 export default async function CreateTestPage() {
-  const [{ exams, topics }, credits, files] = await Promise.all([
-    getCatalog(),
+  const [credits, files] = await Promise.all([
     getCredits(),
     listMyReferences(),
   ]);
@@ -27,8 +25,6 @@ export default async function CreateTestPage() {
         </p>
       </div>
       <CreateTestForm
-        exams={exams}
-        topics={topics}
         balance={credits.balance}
         costPerQuestion={credits.costPerQuestion}
         aiEnabled={getProvider() !== null}

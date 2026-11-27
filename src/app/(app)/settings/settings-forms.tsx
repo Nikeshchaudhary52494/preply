@@ -15,8 +15,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { selectClass } from "@/lib/utils";
 import { deleteAccount, updateTimezone } from "./actions";
+import { submitWithoutReset } from "@/lib/forms";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export function TimezoneForm({
   current,
@@ -33,22 +34,21 @@ export function TimezoneForm({
   }, [state]);
 
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-3">
       <Label htmlFor="timezone">Time zone</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <select
+        <NativeSelect
           id="timezone"
           name="timezone"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className={selectClass}
         >
           {zones.map((z) => (
             <option key={z} value={z}>
               {z}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <Button
           type="button"
           variant="outline"

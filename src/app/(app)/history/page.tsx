@@ -15,7 +15,7 @@ import {
 import { formatAccuracy, formatDateTime, formatDuration } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { selectClass } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const metadata: Metadata = { title: "Test history" };
 
@@ -96,35 +96,25 @@ export default async function HistoryPage(props: PageProps<"/history">) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="result">Result</Label>
-          <select
-            id="result"
-            name="result"
-            defaultValue={result ?? ""}
-            className={selectClass}
-          >
+          <NativeSelect id="result" name="result" defaultValue={result ?? ""}>
             <option value="">Any</option>
             {Object.entries(RESULTS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="type">Type</Label>
-          <select
-            id="type"
-            name="type"
-            defaultValue={type ?? ""}
-            className={selectClass}
-          >
+          <NativeSelect id="type" name="type" defaultValue={type ?? ""}>
             <option value="">Any</option>
             {Object.entries(TYPES).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="flex gap-2 lg:col-span-6">
           <Button type="submit">Apply filters</Button>

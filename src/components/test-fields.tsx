@@ -1,51 +1,31 @@
 import { Input } from "@/components/ui/input";
 import { DIFFICULTIES } from "@/lib/questions/schema";
-import { cn, selectClass } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/native-select";
 
 type InputProps = React.ComponentProps<typeof Input>;
 
-// Searchable select + custom value, using the native <datalist>.
-export function ExamInput({
-  exams,
-  ...props
-}: InputProps & { exams: string[] }) {
+// Plain text fields (no browser suggestion pop-ups, which can't be styled to match the UI).
+export function ExamInput(props: InputProps) {
   return (
-    <>
-      <Input
-        list="exam-options"
-        maxLength={100}
-        placeholder="e.g. SSC CGL"
-        required
-        {...props}
-      />
-      <datalist id="exam-options">
-        {exams.map((e) => (
-          <option key={e} value={e} />
-        ))}
-      </datalist>
-    </>
+    <Input
+      maxLength={100}
+      placeholder="e.g. SSC CGL"
+      autoComplete="off"
+      required
+      {...props}
+    />
   );
 }
 
-export function TopicInput({
-  topics,
-  ...props
-}: InputProps & { topics: string[] }) {
+export function TopicInput(props: InputProps) {
   return (
-    <>
-      <Input
-        list="topic-options"
-        maxLength={100}
-        placeholder="e.g. Modern History"
-        required
-        {...props}
-      />
-      <datalist id="topic-options">
-        {topics.map((t) => (
-          <option key={t} value={t} />
-        ))}
-      </datalist>
-    </>
+    <Input
+      maxLength={100}
+      placeholder="e.g. Modern History"
+      autoComplete="off"
+      required
+      {...props}
+    />
   );
 }
 
@@ -54,12 +34,12 @@ export function DifficultySelect({
   ...props
 }: React.ComponentProps<"select">) {
   return (
-    <select className={cn(selectClass, className)} required {...props}>
+    <NativeSelect className={className} required {...props}>
       {DIFFICULTIES.map((d) => (
         <option key={d} value={d}>
           {d}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }

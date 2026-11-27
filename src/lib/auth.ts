@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 // Verified user for this request (validated by Supabase Auth, not just decoded from the cookie).
@@ -15,5 +15,24 @@ export const getUser = cache(async () => {
 export async function requireUser() {
   const user = await getUser();
   if (!user) redirect("/login");
+  return user;
+}
+
+export const isAdmin = cache(async () => {
+  const user = await getUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  return data?.role === "admin";
+});
+
+// Server-side gate for admin pages and actions. Non-admins get a 404 (the page "doesn't exist").
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (!(await isAdmin())) notFound();
   return user;
 }

@@ -56,8 +56,7 @@ export default async function DashboardPage() {
           <p className="text-foreground/80 text-sm">
             {d.streaks.current
               ? `You're on a ${d.streaks.current}-day streak. Keep it going.`
-              : "Ready for today's practice?"}{" "}
-            · {profile.timezone}
+              : "Ready for today's practice?"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

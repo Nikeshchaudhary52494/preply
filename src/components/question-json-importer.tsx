@@ -24,7 +24,7 @@ import {
   readQuestionArray,
   validateQuestion,
 } from "@/lib/questions/schema";
-import { selectClass } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/native-select";
 
 // Editable form of one pasted question. Anything the source got wrong stays visible here
 // (empty strings, odd option counts) so the user can fix it instead of it being dropped.
@@ -125,12 +125,8 @@ type Meta = {
 };
 
 export function QuestionJsonImporter({
-  exams,
-  topics,
   initialMeta,
 }: {
-  exams: string[];
-  topics: string[];
   initialMeta?: Partial<Meta>;
 }) {
   const [text, setText] = useState("");
@@ -197,9 +193,9 @@ export function QuestionJsonImporter({
 
   if (!drafts) {
     return (
-      <Card>
+      <Card id="paste-json" className="scroll-mt-20">
         <CardHeader>
-          <CardTitle>Paste questions</CardTitle>
+          <CardTitle>2. Paste the JSON</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Label htmlFor="json">Question JSON</Label>
@@ -237,7 +233,6 @@ export function QuestionJsonImporter({
             <Label htmlFor="exam_name">Exam</Label>
             <ExamInput
               id="exam_name"
-              exams={exams}
               value={meta.exam_name}
               onChange={(e) => setMeta({ ...meta, exam_name: e.target.value })}
             />
@@ -246,7 +241,6 @@ export function QuestionJsonImporter({
             <Label htmlFor="topic">Subject / topic</Label>
             <TopicInput
               id="topic"
-              topics={topics}
               value={meta.topic}
               onChange={(e) => setMeta({ ...meta, topic: e.target.value })}
             />
@@ -407,11 +401,11 @@ function DraftEditor({
         <FieldErrors errors={errorFor("options")} />
         <div className="space-y-1.5">
           <Label htmlFor={id("correct")}>Correct option</Label>
-          <select
+          <NativeSelect
             id={id("correct")}
             value={draft.correct_option}
             onChange={(e) => onChange({ correct_option: e.target.value })}
-            className={`${selectClass} max-w-32`}
+            wrapperClassName="max-w-32"
             aria-invalid={errorFor("correct_option").length > 0}
           >
             <option value="">Choose…</option>
@@ -420,7 +414,7 @@ function DraftEditor({
                 {l}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <FieldErrors errors={errorFor("correct_option")} />
         </div>
         <div className="space-y-1.5">

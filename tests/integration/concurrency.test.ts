@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from "vitest";
 import { testEnv } from "../local-env";
 
 const url = testEnv.NEXT_PUBLIC_SUPABASE_URL;
-const admin = createClient(url, testEnv.SUPABASE_SERVICE_ROLE_KEY, {
+const admin = createClient(url, testEnv.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 });
 const created: string[] = [];
@@ -18,9 +18,13 @@ async function makeUser(): Promise<{ id: string; client: SupabaseClient }> {
   });
   if (error) throw error;
   created.push(data.user.id);
-  const client = createClient(url, testEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-    auth: { persistSession: false },
-  });
+  const client = createClient(
+    url,
+    testEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      auth: { persistSession: false },
+    },
+  );
   await client.auth.signInWithPassword({ email, password: "int-password-1" });
   return { id: data.user.id, client };
 }

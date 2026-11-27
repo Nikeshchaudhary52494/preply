@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { safeNext } from "@/lib/safe-next";
+import { PasswordForm } from "./password-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -60,6 +61,11 @@ export default async function LoginPage(props: PageProps<"/login">) {
               Continue with Google
             </Button>
           </form>
+          <div className="text-muted-foreground flex items-center gap-3 text-xs">
+            <span className="bg-border h-px flex-1" /> or{" "}
+            <span className="bg-border h-px flex-1" />
+          </div>
+          <PasswordForm next={safeNext(next)} />
         </CardContent>
       </Card>
     </main>

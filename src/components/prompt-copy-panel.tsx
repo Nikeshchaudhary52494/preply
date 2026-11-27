@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -49,11 +49,27 @@ export function PromptCopyPanel({
         <Button type="button" onClick={copy}>
           <Copy aria-hidden /> Copy prompt
         </Button>
-        <Link
-          href={importHref}
+        <a
+          href="https://chatgpt.com/"
+          target="_blank"
+          rel="noreferrer"
           className={buttonVariants({ variant: "outline" })}
         >
-          Paste questions
+          Open ChatGPT <ExternalLink aria-hidden />
+        </a>
+        <a
+          href="https://gemini.google.com/app"
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Open Gemini <ExternalLink aria-hidden />
+        </a>
+        <Link
+          href={importHref}
+          className={buttonVariants({ variant: "ghost" })}
+        >
+          Paste questions →
         </Link>
       </div>
       <p className="text-muted-foreground text-xs">

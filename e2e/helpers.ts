@@ -5,9 +5,9 @@ import { createClient } from "@supabase/supabase-js";
 import { testEnv } from "../tests/local-env";
 
 const url = testEnv.NEXT_PUBLIC_SUPABASE_URL;
-const anon = testEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const anon = testEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-export const admin = createClient(url, testEnv.SUPABASE_SERVICE_ROLE_KEY, {
+export const admin = createClient(url, testEnv.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 });
 

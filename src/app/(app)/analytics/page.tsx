@@ -77,7 +77,7 @@ export default async function AnalyticsPage(props: PageProps<"/analytics">) {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
           <p className="text-muted-foreground text-sm">
-            {shortDate(since)} – {shortDate(a.today)} · {profile.timezone}
+            {shortDate(since)} – {shortDate(a.today)}
           </p>
         </div>
         <nav aria-label="Date range" className="flex gap-1">
@@ -87,10 +87,10 @@ export default async function AnalyticsPage(props: PageProps<"/analytics">) {
               href={`/analytics?range=${r}`}
               aria-current={r === days ? "page" : undefined}
               className={cn(
-                "rounded-full px-3.5 py-1.5 text-sm",
+                "rounded-full border px-3.5 py-1.5 text-sm",
                 r === days
-                  ? "bg-lime ring-lime-strong font-semibold ring-1"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-lime border-lime-strong font-semibold"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent",
               )}
             >
               {r === 365 ? "1 year" : `${r} days`}

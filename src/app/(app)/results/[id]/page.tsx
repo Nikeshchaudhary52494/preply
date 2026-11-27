@@ -102,6 +102,14 @@ export default async function ResultPage(props: PageProps<"/results/[id]">) {
         <Link href="/tests/new" className={buttonVariants()}>
           Create another test
         </Link>
+        {session.challenge_id && (
+          <Link
+            href={`/challenges/${session.challenge_id}`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            View leaderboard
+          </Link>
+        )}
       </div>
 
       <nav aria-label="Filter questions" className="flex flex-wrap gap-1">
@@ -113,10 +121,10 @@ export default async function ResultPage(props: PageProps<"/results/[id]">) {
             }
             aria-current={filter === key ? "page" : undefined}
             className={cn(
-              "rounded-full px-3.5 py-1.5 text-sm",
+              "rounded-full border px-3.5 py-1.5 text-sm",
               filter === key
-                ? "bg-lime ring-lime-strong font-semibold ring-1"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-lime border-lime-strong font-semibold"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent",
             )}
           >
             {label} (

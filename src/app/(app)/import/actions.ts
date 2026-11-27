@@ -137,3 +137,40 @@ export async function extractionPrompt(
   });
   return { prompt };
 }
+
+const promptSchema = z.object({
+  exam_name: z.string().trim().min(1, "Enter an exam").max(100),
+  topic: z.string().trim().min(1, "Enter a subject or topic").max(100),
+  count: z.coerce
+    .number()
+    .int()
+    .min(1, "At least 1 question")
+    .max(100, "At most 100 questions"),
+  difficulty: z.enum(DIFFICULTIES),
+  instructions: z.string().trim().max(1000).optional(),
+});
+
+export type PromptState =
+  null | { prompt: string } | { errors: Record<string, string> };
+
+// "Generate with ChatGPT/Gemini": the app's own question prompt, filled in, for the user to run
+// in an external AI tool. No provider call and no credits.
+export async function importPrompt(
+  _prev: PromptState,
+  formData: FormData,
+): Promise<PromptState> {
+  const user = await requireUser();
+  const p = promptSchema.safeParse(Object.fromEntries(formData));
+  if (!p.success) {
+    return {
+      errors: Object.fromEntries(
+        p.error.issues.map((i) => [String(i.path[0]), i.message]),
+      ),
+    };
+  }
+  const prompt = await selfGenerationPrompt(user.id, {
+    ...p.data,
+    duration_minutes: p.data.count,
+  });
+  return { prompt };
+}

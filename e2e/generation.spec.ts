@@ -83,6 +83,7 @@ test.describe("AI generation and credits", () => {
     ).data!.length;
 
     await fillCreateForm(page, 5);
+    await page.getByLabel("Difficulty").selectOption("Very Hard");
     await expect(page.getByText("Not enough credits")).toBeVisible();
     await page.getByRole("button", { name: "Generate test" }).click();
     await expect(
@@ -94,6 +95,8 @@ test.describe("AI generation and credits", () => {
     expect(prompt).toContain("- Exam: SSC CGL");
     expect(prompt).toContain("- Subject/topic: Indian Polity");
     expect(prompt).toContain('"correct_option": "A | B | C | D"');
+    expect(prompt).toContain("- Difficulty: Very Hard");
+    await expect(page.getByLabel("Difficulty")).toHaveValue("Very Hard");
     expect(await balanceOf(userId)).toBe(2);
     expect(
       (await admin.from("generation_jobs").select("id").eq("user_id", userId))

@@ -13,19 +13,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { QUESTION_COUNT } from "@/lib/config";
 import { generateTest } from "./actions";
+import { submitWithoutReset } from "@/lib/forms";
 
 export type ReferenceOption = { id: string; name: string };
 
 export function CreateTestForm({
-  exams,
-  topics,
   balance,
   costPerQuestion,
   aiEnabled,
   referencePicker,
 }: {
-  exams: string[];
-  topics: string[];
   balance: number;
   costPerQuestion: number;
   aiEnabled: boolean;
@@ -47,14 +44,13 @@ export function CreateTestForm({
 
   return (
     <div className="space-y-6">
-      <form action={action} className="space-y-5">
+      <form onSubmit={submitWithoutReset(action)} className="space-y-5">
         <input type="hidden" name="idempotency_key" value={idempotencyKey} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="exam_name" label="Exam" error={errors.exam_name}>
             <ExamInput
               id="exam_name"
               name="exam_name"
-              exams={exams}
               value={exam}
               onChange={(e) => setExam(e.target.value)}
             />
@@ -63,7 +59,6 @@ export function CreateTestForm({
             <TopicInput
               id="topic"
               name="topic"
-              topics={topics}
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
             />

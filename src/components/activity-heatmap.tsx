@@ -71,11 +71,10 @@ export function ActivityHeatmap({
         aria-label="Activity heatmap (scrollable)"
       >
         <svg
-          width={width}
-          height={height}
+          viewBox={`0 0 ${width} ${height}`}
           role="group"
           aria-label="Completed tests per day over the last year"
-          className="block"
+          className="block h-auto w-full min-w-[640px]"
         >
           {monthLabels.map((m) => (
             <text

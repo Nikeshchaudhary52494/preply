@@ -40,3 +40,23 @@ test("account deletion removes the user and their data", async ({
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
   await expect(page.getByText("Please sign in to continue.")).toBeVisible();
 });
+
+test("time zone setting saves and stays selected", async ({
+  page,
+  context,
+}) => {
+  const email = `e2e-tz-${Date.now()}@example.test`;
+  const userId = await signIn(context, email);
+  await page.goto("/settings");
+  await page.getByLabel("Time zone").selectOption("Europe/London");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Time zone saved")).toBeVisible();
+  await expect(page.getByLabel("Time zone")).toHaveValue("Europe/London");
+  const { data } = await admin
+    .from("profiles")
+    .select("timezone")
+    .eq("id", userId)
+    .single();
+  expect(data?.timezone).toBe("Europe/London");
+  await admin.auth.admin.deleteUser(userId);
+});

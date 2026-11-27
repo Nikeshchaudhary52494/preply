@@ -81,3 +81,40 @@ test.describe("accessibility", () => {
     });
   });
 });
+
+test("sidebar navigation", async ({ page, context, isMobile }, info) => {
+  const email = `e2e-nav-${Date.now()}@example.test`;
+  await signIn(context, email);
+  await page.goto("/dashboard");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu).toBeVisible();
+    await scan(page);
+    await page.screenshot({ path: info.outputPath("menu-open.png") });
+    await menu.getByRole("link", { name: "History" }).click();
+    await page.waitForURL("**/history");
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+  } else {
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await nav.getByRole("link", { name: "Analytics" }).click();
+    await page.waitForURL("**/analytics");
+    await expect(nav.getByRole("link", { name: "Analytics" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await page.goto("/dashboard");
+    await page.screenshot({
+      path: info.outputPath("sidebar.png"),
+      fullPage: true,
+    });
+  }
+  await deleteUser(email);
+});

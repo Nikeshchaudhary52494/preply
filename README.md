@@ -45,17 +45,17 @@ checked at startup by `src/instrumentation.ts`).
 
 ## Environment variables
 
-| Variable                                                    | Required | Notes                                                                                                               |
-| ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes      | Public. Every user query runs under RLS.                                                                            |
-| `SUPABASE_SERVICE_ROLE_KEY`                                 | yes      | Server only: question bank writes, credits, account deletion.                                                       |
-| `APP_URL`                                                   | yes      | Public origin. OAuth returns to `$APP_URL/auth/callback`.                                                           |
-| `AI_DEFAULT_PROVIDER`                                       | no       | `openai` (default) or `gemini`.                                                                                     |
-| `OPENAI_API_KEY` / `GEMINI_API_KEY`                         | for AI   | Without a key for the chosen provider, AI generation is off and users get the self-generation prompt.               |
-| `AI_DEFAULT_MODEL`                                          | no       | Defaults: `gpt-4.1-mini` (OpenAI), `gemini-2.5-flash` (Gemini). Must support JSON output and image input (for OCR). |
-| `OPENAI_BASE_URL`                                           | no       | OpenAI-compatible gateway. The E2E tests point it at a local mock.                                                  |
-| `AI_GENERATION_ENABLED`                                     | no       | Set `false` during a provider outage. Import, practice and revision keep working.                                   |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`       | local    | Read by `supabase/config.jsonc` from `.env` (local stack). Production: set in the Supabase dashboard.               |
+| Variable                                                           | Required | Notes                                                                                                               |
+| ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes      | Public. Every user query runs under RLS.                                                                            |
+| `SUPABASE_SECRET_KEY`                                              | yes      | Server only: question bank writes, credits, account deletion.                                                       |
+| `APP_URL`                                                          | yes      | Public origin. OAuth returns to `$APP_URL/auth/callback`.                                                           |
+| `AI_DEFAULT_PROVIDER`                                              | no       | `openai` (default) or `gemini`.                                                                                     |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY`                                | for AI   | Without a key for the chosen provider, AI generation is off and users get the self-generation prompt.               |
+| `AI_DEFAULT_MODEL`                                                 | no       | Defaults: `gpt-4.1-mini` (OpenAI), `gemini-2.5-flash` (Gemini). Must support JSON output and image input (for OCR). |
+| `OPENAI_BASE_URL`                                                  | no       | OpenAI-compatible gateway. The E2E tests point it at a local mock.                                                  |
+| `AI_GENERATION_ENABLED`                                            | no       | Set `false` during a provider outage. Import, practice and revision keep working.                                   |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`              | local    | Read by `supabase/config.jsonc` from `.env` (local stack). Production: set in the Supabase dashboard.               |
 
 ## Google OAuth
 
@@ -106,7 +106,7 @@ supabase/tests/          pgTAP
 
 ### Security model
 
-- **Reads** use the user's session (anon key) under RLS.
+- **Reads** use the user's session (publishable key) under RLS.
 - **Writes** go only through database functions (`start_test`, `save_answers`, `submit_test`,
   `start_revision`, …) or the server's service role. Clients have no direct write access to sessions,
   scores, attempts, answer keys, credits or the question bank.
@@ -168,6 +168,23 @@ supabase/tests/          pgTAP
   - authentication: Supabase Auth's own limits
 - **Account deletion** (Settings): removes stored files, then deletes the auth user. Everything else
   cascades. Nothing is retained.
+
+## Admin and challenges
+
+- **Admins** have `profiles.role = 'admin'`. Every admin page and action checks this on the server, and
+  non-admins get a 404. Users can't change their own role. To make an account an admin, run this in the
+  Supabase SQL editor:
+  `update profiles set role = 'admin' where email = 'someone@example.com';`
+- **Admin panel** (`/admin`): user counts, active users, tests and accuracy; per-user scores, accuracy,
+  credits and last activity; every challenge with its attempt count and leaderboard.
+- **Challenges** (`/admin/challenges/new`): the admin publishes a fixed question set (same JSON and checks
+  as Import) for **everyone** or **one user**. Each user gets **one ranked attempt**; retakes are unranked
+  practice. Wrong answers still feed weekly revision.
+- **Leaderboards:** one per challenge (`/challenges/[id]`), plus a combined one per exam and optional
+  topic across public challenges (`/leaderboard`). Ranking: more marks first; with equal marks, less time
+  wins. Other users appear as first name + last initial, never by email.
+- **Email + password sign-in** is on the login page for operator-created accounts (like admins). There's
+  no public sign-up form.
 
 ## Deployment
 

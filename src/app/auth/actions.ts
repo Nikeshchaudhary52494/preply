@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { env } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
@@ -24,4 +25,25 @@ export async function signOut() {
   // "local" ends this browser's session only, not the user's other devices.
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
+}
+
+export type PasswordState = { error?: string } | null;
+
+// Email + password sign-in for accounts created by an operator (e.g. admins). There is no
+// public sign-up form; Supabase Auth applies its own rate limits.
+export async function signInWithPassword(
+  _prev: PasswordState,
+  formData: FormData,
+): Promise<PasswordState> {
+  const parsed = z
+    .object({ email: z.email(), password: z.string().min(1).max(200) })
+    .safeParse({
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
+  if (!parsed.success) return { error: "Enter your email and password." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) return { error: "Wrong email or password." };
+  redirect(safeNext(formData.get("next")));
 }
