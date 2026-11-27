@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "MCQ Practice", template: "%s · MCQ Practice" },
+  title: { default: "Preply", template: "%s · Preply" },
   description:
     "Timed MCQ mock tests, explanations and progress tracking for competitive exams.",
 };

@@ -17,7 +17,7 @@ export default async function AppLayout({
       <header className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="flex h-14 items-center justify-between gap-4">
-            <Link href="/dashboard" aria-label="MCQ Practice home">
+            <Link href="/dashboard" aria-label="Preply home">
               <Logo />
             </Link>
             <div className="flex min-w-0 items-center gap-3 text-sm">

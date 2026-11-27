@@ -1,7 +1,26 @@
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// App mark: a lime "answered" badge next to the wordmark.
+// Preply "P" mark: pixel squares + P, 96x104 grid. Drawn in lime; place it on a dark tile
+// (lime on white has almost no contrast). Same geometry as src/app/icon.svg.
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 96 104"
+      className={className}
+      fill="currentColor"
+      aria-hidden
+    >
+      <rect x="0" y="2" width="15" height="15" />
+      <rect x="0" y="36" width="12" height="12" />
+      <rect x="19" y="22" width="20" height="19" />
+      <path
+        fillRule="evenodd"
+        d="M41 0H64a32 32 0 0 1 0 64H41v40H19V43h22V0Z M41 22v20h23a10 10 0 0 0 0-20Z"
+      />
+    </svg>
+  );
+}
+
 export function Logo({ className }: { className?: string }) {
   return (
     <span
@@ -10,13 +29,10 @@ export function Logo({ className }: { className?: string }) {
         className,
       )}
     >
-      <span
-        className="bg-lime ring-lime-strong flex size-7 items-center justify-center rounded-full ring-1"
-        aria-hidden
-      >
-        <Check className="size-4" strokeWidth={3} />
+      <span className="bg-foreground text-lime flex size-8 items-center justify-center rounded-[22%]">
+        <LogoMark className="size-5" />
       </span>
-      MCQ Practice
+      Preply
     </span>
   );
 }
