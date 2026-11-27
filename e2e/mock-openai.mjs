@@ -11,10 +11,30 @@ createServer((req, res) => {
       res.writeHead(404).end();
       return;
     }
-    const prompt = JSON.parse(body).messages.at(-1).content;
+    const { messages } = JSON.parse(body);
+    const prompt = messages.at(-1).content;
     const text = typeof prompt === "string" ? prompt : prompt[0].text;
     if (text.includes("FAIL_PROVIDER")) {
       res.writeHead(500).end();
+      return;
+    }
+    const reply = (content) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          choices: [{ message: { content } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        }),
+      );
+    };
+    // Answer-key check: solve every question; the mock's right answer is always A.
+    if (messages[0].content.startsWith("You are a meticulous")) {
+      const qs = [...text.matchAll(/^Q(\d+)\. /gm)];
+      reply(
+        JSON.stringify({
+          answers: qs.map((m) => ({ q: Number(m[1]), answer: "A" })),
+        }),
+      );
       return;
     }
     const n = Number(text.match(/Generate exactly (\d+) original/)?.[1] ?? 5);
@@ -35,17 +55,12 @@ createServer((req, res) => {
         source_type: "generated",
       };
     });
-    const content = JSON.stringify({
-      exam_name: "SSC CGL",
-      topic: "Mock",
-      difficulty: "Hard",
-      questions,
-    });
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(
+    reply(
       JSON.stringify({
-        choices: [{ message: { content } }],
-        usage: { prompt_tokens: 1, completion_tokens: 1 },
+        exam_name: "SSC CGL",
+        topic: "Mock",
+        difficulty: "Hard",
+        questions,
       }),
     );
   });

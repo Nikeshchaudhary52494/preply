@@ -76,7 +76,7 @@ tests use it.
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev` / `build` / `start`                        | Next.js                                                                                                                                                                                                                   |
 | `npm run lint` · `typecheck` · `format` / `format:check` | ESLint · route typegen + `tsc` · Prettier                                                                                                                                                                                 |
-| `npm test`                                               | Unit tests: question validation, prompt builder and injection, providers, generation retries and dedupe, streaks and heatmap, file detection and extraction                                                               |
+| `npm test`                                               | Unit tests: question validation, prompt builder and injection, providers, generation retries, dedupe and answer-key check, streaks and heatmap, file detection and extraction                                             |
 | `npm run test:db`                                        | pgTAP: RLS with two users, test engine, scoring, analytics and time zones, credits ledger, revision, storage privacy                                                                                                      |
 | `npm run test:integration`                               | Against local Supabase: concurrent credit reservations, racing submits and saves, analytics timing over 3,000 tests                                                                                                       |
 | `npm run test:e2e`                                       | Playwright, desktop + mobile: import → take → refresh → submit → review, auto-submit, offline sync, AI generation with credits and refunds, references, revision, history and analytics, account deletion, axe WCAG scans |
@@ -144,6 +144,17 @@ supabase/tests/          pgTAP
   3. Generated questions are checked against the existing bank for the same exam and topic.
   4. The `question_type` and `topic_tag` fields are stored for coverage.
   5. Rejections are logged with the job.
+- **Answer-key check:** the generating model writes the question, key and explanation in one pass and
+  sometimes gets the key wrong, most often in reasoning (series, codes, seating, syllogisms). Each batch
+  is therefore checked before saving:
+  1. A free filter drops questions whose explanation names a different option or says the answer isn't
+     among the options.
+  2. A second call solves the remaining questions without seeing the key or explanation. Only questions
+     where its answer matches the key are kept.
+  3. Dropped questions are replaced by the next round. If the check call fails, the batch isn't used.
+
+  The check adds one AI call per batch: an estimated 30–60% more AI cost and some extra wait (not yet
+  measured). Imported questions (pasted JSON, admin challenges) are not checked.
 
 ## Operations
 

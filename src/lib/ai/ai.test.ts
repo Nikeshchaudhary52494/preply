@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { generateQuestions } from "./generate";
+import { CHECK_SYSTEM, generateQuestions, parseCheck } from "./generate";
 import { buildQuestionPrompt, SYSTEM_WRAPPER } from "./prompt";
 import {
   type AIProvider,
@@ -33,19 +33,38 @@ const reply = (questions: unknown[]) =>
     questions,
   });
 
-function fakeProvider(responses: (string | Error)[]) {
-  const calls: AIRequest[] = [];
+// The independent answer check; by default it agrees with every key (q() keys are all "A").
+const agreeAll = (prompt: string) =>
+  JSON.stringify({
+    answers: [...prompt.matchAll(/^Q(\d+)\. /gm)].map((m) => ({
+      q: Number(m[1]),
+      answer: "A",
+    })),
+  });
+
+function fakeProvider(
+  responses: (string | Error)[],
+  check: (prompt: string) => string | Error = agreeAll,
+) {
+  const calls: AIRequest[] = []; // generation calls
+  const checks: AIRequest[] = []; // answer-check calls
   const provider: AIProvider = {
     name: "openai",
     model: "fake",
     async complete(req) {
+      if (req.system === CHECK_SYSTEM) {
+        checks.push(req);
+        const r = check(req.prompt);
+        if (r instanceof Error) throw r;
+        return { text: r, usage: { inputTokens: 1, outputTokens: 2 } };
+      }
       calls.push(req);
       const next = responses.shift() ?? reply([]);
       if (next instanceof Error) throw next;
       return { text: next, usage: { inputTokens: 10, outputTokens: 20 } };
     },
   };
-  return { provider, calls };
+  return { provider, calls, checks };
 }
 
 describe("prompt builder", () => {
@@ -108,7 +127,82 @@ describe("generation", () => {
     const r = await generateQuestions(base, deps(provider));
     expect(r.questions).toHaveLength(3);
     expect(r.failure).toBeNull();
-    expect(r.usage).toEqual({ inputTokens: 10, outputTokens: 20 });
+    // Generation + the answer check are both counted.
+    expect(r.usage).toEqual({ inputTokens: 11, outputTokens: 22 });
+  });
+
+  test("questions whose key the independent check disagrees with are dropped and replaced", async () => {
+    const { provider, calls, checks } = fakeProvider(
+      [reply([q(1), q(2), q(3)]), reply([q(4), q(5)])],
+      (p) =>
+        p.includes("Question number 2?")
+          ? JSON.stringify({
+              answers: [
+                { q: 1, answer: "A" },
+                { q: 2, answer: "B" }, // checker solves it differently: key A is wrong
+                { q: 3, answer: null }, // no single correct option
+              ],
+            })
+          : agreeAll(p),
+    );
+    const r = await generateQuestions(base, deps(provider));
+    expect(r.questions.map((x) => x.question_text)).toEqual([
+      "Question number 1?",
+      "Question number 4?",
+      "Question number 5?",
+    ]);
+    expect(r.rejected).toBe(2);
+    expect(calls).toHaveLength(2); // a top-up round replaced the dropped questions
+    // The checker never sees the key or the explanation.
+    expect(checks[0].prompt).toContain("Q2. Question number 2?\nA) a2");
+    expect(checks[0].prompt).not.toMatch(/correct_option|Because 2/);
+  });
+
+  test("an explanation arguing for another option, or admitting the answer is missing, is dropped", async () => {
+    const { provider, checks } = fakeProvider([
+      reply([
+        q(1),
+        q(2, {
+          explanation: "So the next term is 568. Hence, option B is correct.",
+        }),
+        q(3, { explanation: "This code is not among the options." }),
+        q(4, { explanation: "Option A is correct; option B is incorrect." }),
+      ]),
+      reply([q(5)]),
+    ]);
+    const r = await generateQuestions(base, deps(provider));
+    expect(r.questions.map((x) => x.question_text)).toEqual([
+      "Question number 1?",
+      "Question number 4?",
+      "Question number 5?",
+    ]);
+    expect(checks[0].prompt).not.toContain("Question number 2?"); // filtered before paying for a check
+  });
+
+  test("if the answer check fails, the batch is not trusted", async () => {
+    const { provider } = fakeProvider(
+      [reply([q(1), q(2), q(3)])],
+      () => new ProviderError("provider_error", false),
+    );
+    const r = await generateQuestions(base, deps(provider));
+    expect(r.questions).toEqual([]);
+    expect(r.failure).toBe("provider_error");
+  });
+
+  test("check replies are read defensively", () => {
+    expect(parseCheck("not json", 2)).toEqual([null, null]);
+    expect(
+      parseCheck(
+        JSON.stringify({
+          answers: [
+            { q: 2, answer: "C" },
+            { q: 9, answer: "A" },
+            { q: 1, answer: "E" },
+          ],
+        }),
+        2,
+      ),
+    ).toEqual([null, "C"]);
   });
 
   test("invalid JSON is rejected; missing questions trigger a bounded top-up", async () => {

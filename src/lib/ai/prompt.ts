@@ -40,7 +40,7 @@ function inline(text: string | undefined, fallback: string, max = 100): string {
   return v || fallback;
 }
 
-function untrusted(
+export function untrusted(
   label: string,
   text: string | undefined,
   max: number,
