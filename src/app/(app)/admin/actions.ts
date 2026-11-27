@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { audit, setImpersonation, switchSessionTo } from "@/lib/impersonation";
 import { log } from "@/lib/log";
 import { withFingerprints } from "@/lib/questions/fingerprint";
 import {
@@ -80,6 +81,10 @@ export async function createChallenge(
     });
     return { errors: ["Couldn't create the challenge. Please try again."] };
   }
+  await audit(adminUser.id, "challenge_create", target, {
+    challengeId: id,
+    questions: parsed.questions.length,
+  });
   log.info("challenge.created", {
     adminId: adminUser.id,
     challengeId: id,
@@ -87,4 +92,31 @@ export async function createChallenge(
     target,
   });
   redirect(`/challenges/${id}`);
+}
+
+// "View as": sign in as a non-admin user (real session, their data and permissions) with a
+// signed way back. Audited.
+export async function viewAsUser(userId: string) {
+  const adminUser = await requireAdmin();
+  if (!z.uuid().safeParse(userId).success || userId === adminUser.id)
+    redirect("/admin");
+  const admin = createAdminClient();
+  const { data: target } = await admin
+    .from("profiles")
+    .select("id, email, role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!target?.email || target.role === "admin") redirect("/admin");
+
+  if (!(await switchSessionTo(target.email))) {
+    log.error("impersonate.failed", {
+      adminId: adminUser.id,
+      targetId: userId,
+    });
+    redirect("/admin");
+  }
+  await setImpersonation(adminUser.id, target.id);
+  await audit(adminUser.id, "impersonate_start", target.id);
+  log.info("impersonate.start", { adminId: adminUser.id, targetId: target.id });
+  redirect("/dashboard");
 }

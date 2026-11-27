@@ -3,6 +3,14 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/lib/env";
+import {
+  audit,
+  clearImpersonation,
+  getImpersonation,
+  switchSessionTo,
+} from "@/lib/impersonation";
+import { log } from "@/lib/log";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +32,38 @@ export async function signOut() {
   const supabase = await createClient();
   // "local" ends this browser's session only, not the user's other devices.
   await supabase.auth.signOut({ scope: "local" });
+  await clearImpersonation();
   redirect("/");
+}
+
+// End "view as": restore the admin's own session if the signed token is valid and they are
+// still an admin; otherwise just sign out.
+export async function stopViewingAs() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const claims = await getImpersonation(data.user?.id);
+  await clearImpersonation();
+  if (claims) {
+    const { data: adminProfile } = await createAdminClient()
+      .from("profiles")
+      .select("email, role")
+      .eq("id", claims.adminId)
+      .maybeSingle();
+    if (
+      adminProfile?.role === "admin" &&
+      adminProfile.email &&
+      (await switchSessionTo(adminProfile.email))
+    ) {
+      await audit(claims.adminId, "impersonate_stop", claims.targetId);
+      log.info("impersonate.stop", {
+        adminId: claims.adminId,
+        targetId: claims.targetId,
+      });
+      redirect("/admin");
+    }
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login");
 }
 
 export type PasswordState = { error?: string } | null;

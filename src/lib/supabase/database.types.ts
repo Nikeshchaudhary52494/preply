@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "challenge_questions": {
+            "admin_audit_log": {
+                  Row: {
+                    "action": string,"admin_id": string | null,"created_at": string,"details": Json | null,"id": string,"target_user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"admin_id"?: string | null,"created_at"?: string,"details"?: Json | null,"id"?: string,"target_user_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"admin_id"?: string | null,"created_at"?: string,"details"?: Json | null,"id"?: string,"target_user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"challenge_questions": {
                   Row: {
                     "challenge_id": string,"position": number,"question_bank_id": string
                   }

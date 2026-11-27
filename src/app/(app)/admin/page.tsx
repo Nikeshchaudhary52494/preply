@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatTile } from "@/components/stat-tile";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -22,6 +23,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatAccuracy, formatDate } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { viewAsUser } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -175,6 +177,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   <TableHead className="text-right">Credits</TableHead>
                   <TableHead>Last active</TableHead>
                   <TableHead>Joined</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -208,6 +213,15 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       {formatDate(u.joined_at, profile.timezone)}
+                    </TableCell>
+                    <TableCell>
+                      {u.role !== "admin" && (
+                        <form action={viewAsUser.bind(null, u.id)}>
+                          <Button type="submit" variant="outline" size="xs">
+                            View as
+                          </Button>
+                        </form>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
