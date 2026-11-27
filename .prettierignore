@@ -1,0 +1,6 @@
+package-lock.json
+supabase/config.jsonc
+*.txt
+src/lib/supabase/database.types.ts
+/test-results/
+/playwright-report/

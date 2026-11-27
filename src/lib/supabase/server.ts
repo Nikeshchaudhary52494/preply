@@ -1,0 +1,28 @@
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { env } from "@/lib/env";
+import type { Database } from "./database.types";
+
+// One client per request. Uses the anon key + the user's session cookie, so every
+// query runs under RLS as that user.
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient<Database>(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options),
+            );
+          } catch {
+            // Server Components can't write cookies; the proxy refreshes the session instead.
+          }
+        },
+      },
+    },
+  );
+}
