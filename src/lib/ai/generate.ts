@@ -15,7 +15,7 @@ import {
   OPTION_LABELS,
   parseQuestionSet,
   type Question,
-  questionKey,
+  repeatFinder,
 } from "@/lib/questions/schema";
 
 export const BATCH_SIZE = 15;
@@ -100,14 +100,16 @@ export async function generateQuestions(
   input: PromptInput,
   deps: {
     provider: AIProvider;
-    existingKeys: Set<string>;
+    /** Questions already in the bank for this exam + topic; repeats of these are rejected. */
+    existing: Pick<Question, "question_text" | "options">[];
     retryDelayMs?: number;
     /** Epoch ms; no new round starts if it can't finish before this (serverless time limits). */
     deadline?: number;
   },
 ): Promise<GenerationResult> {
   const accepted: Question[] = [];
-  const seen = new Set(deps.existingKeys);
+  const seen = repeatFinder<true>();
+  for (const q of deps.existing) seen.add(q, true);
   const usage: AIUsage = { inputTokens: 0, outputTokens: 0 };
   let rejected = 0;
   let lastProviderError: ProviderError | null = null;
@@ -200,15 +202,13 @@ export async function generateQuestions(
         continue;
       }
       for (const q of r.value) {
-        const key = questionKey(q);
-        if (seen.has(key) || accepted.length >= input.count) {
-          if (seen.has(key)) {
-            rejected++;
-            sawDuplicates = true;
-          }
+        if (seen.find(q)) {
+          rejected++;
+          sawDuplicates = true;
           continue;
         }
-        seen.add(key);
+        if (accepted.length >= input.count) continue;
+        seen.add(q, true);
         accepted.push(q);
       }
     }

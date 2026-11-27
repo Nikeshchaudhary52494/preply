@@ -148,6 +148,64 @@ describe("question sets", () => {
     expect(parseQuestionSet([a, b], "user_imported").errors).toEqual([]);
   });
 
+  test("the same question lightly reworded, with one option swapped, is a repeat", () => {
+    // Seen in a real generated reasoning test: questions 11 and 21.
+    const first = {
+      ...valid,
+      question_text:
+        "Find the next term in the letter series: B, E, J, Q, Z, ?",
+      options: { A: "H", B: "J", C: "K", D: "L" },
+      correct_option: "C",
+    };
+    const again = {
+      ...first,
+      question_text: "Find the next term in the series: B, E, J, Q, Z, ?",
+      options: { A: "H", B: "I", C: "J", D: "K" },
+      correct_option: "D",
+    };
+    expect(parseQuestionSet([first, again], "from_model").errors).toEqual([
+      { index: 1, field: "question_text", message: "Duplicate of question 1" },
+    ]);
+  });
+
+  test("different questions sharing generic options are not repeats", () => {
+    const sufficiency = {
+      A: "Statement I alone is sufficient",
+      B: "Statement II alone is sufficient",
+      C: "Both statements together are sufficient",
+      D: "Neither statement is sufficient",
+    };
+    const a = {
+      ...valid,
+      question_text: "What is the value of x? I. x + y = 18. II. x - y = 4.",
+      options: sufficiency,
+      correct_option: "C",
+    };
+    const b = {
+      ...a,
+      question_text: "What is the value of x? I. x + y = 20. II. x - y = 6.",
+    };
+    const syllogism = (s: string) => ({
+      ...valid,
+      question_text: s,
+      options: { A: "Only I", B: "Only II", C: "Both I and II", D: "Neither" },
+    });
+    const r = parseQuestionSet(
+      [
+        a,
+        b,
+        syllogism(
+          "Statements: All tulips are flowers. Some flowers are fragrant. Conclusions: I. Some flowers are tulips. II. All tulips are fragrant.",
+        ),
+        syllogism(
+          "Statements: All metals are conductors. Some conductors are liquids. Conclusions: I. Some conductors are metals. II. All metals are liquids.",
+        ),
+      ],
+      "user_imported",
+    );
+    expect(r.errors).toEqual([]);
+  });
+
   test("errors identify the exact question and field", () => {
     const r = parseQuestionSet(
       {

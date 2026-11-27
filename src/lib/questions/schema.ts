@@ -102,6 +102,37 @@ export function questionKey(
   return `${normalizeQuestionText(q.question_text)}\u0000${opts.join("\u0001")}`;
 }
 
+// Repeat detection for a test and against the bank: a question is a repeat of an earlier one if
+// they share at least 3 of their 4 options and at least 80% of their words. That catches the
+// same question lightly reworded or with one option swapped ("next term in the letter series:
+// B, E, J, Q, Z" vs "next term in the series: B, E, J, Q, Z"), while generic stems with
+// different options ("Choose the correctly spelt word") and different questions that share
+// generic options ("Only I", "Only II", ...) stay distinct.
+// ponytail: word-overlap heuristic; a fully paraphrased repeat slips through. Embeddings if needed.
+export function repeatFinder<V>() {
+  const seen: { words: Set<string>; options: string[]; value: V }[] = [];
+  const shape = (q: Pick<Question, "question_text" | "options">) => ({
+    words: new Set(normalizeQuestionText(q.question_text).split(" ")),
+    options: OPTION_LABELS.map((l) => normalizeOption(q.options[l])),
+  });
+  return {
+    /** The value stored with the earlier question this one repeats, if any. */
+    find(q: Pick<Question, "question_text" | "options">): V | undefined {
+      const s = shape(q);
+      return seen.find((e) => {
+        if (e.options.filter((o) => s.options.includes(o)).length < 3)
+          return false;
+        let shared = 0;
+        for (const w of s.words) if (e.words.has(w)) shared++;
+        return shared / (e.words.size + s.words.size - shared) >= 0.8;
+      })?.value;
+    },
+    add(q: Pick<Question, "question_text" | "options">, value: V) {
+      seen.push({ ...shape(q), value });
+    },
+  };
+}
+
 export function normalizeDifficulty(v: unknown): Difficulty | undefined {
   if (typeof v !== "string") return undefined;
   const key = v.trim().toLowerCase().replace(/\s+/g, " ");
@@ -325,15 +356,14 @@ export function parseQuestionSet(
 
   const questions: Question[] = [];
   const errors: FieldError[] = [];
-  const keys = new Map<string, number>();
+  const repeats = repeatFinder<number>();
   read.items.forEach((raw, index) => {
     const r = validateQuestion(raw, index, sourceType);
     if (!r.question) {
       errors.push(...r.errors);
       return;
     }
-    const key = questionKey(r.question);
-    const dupOf = keys.get(key);
+    const dupOf = repeats.find(r.question);
     if (dupOf !== undefined) {
       errors.push({
         index,
@@ -342,7 +372,7 @@ export function parseQuestionSet(
       });
       return;
     }
-    keys.set(key, index);
+    repeats.add(r.question, index);
     questions.push(r.question);
   });
   return { meta: read.meta, questions, errors, total: read.items.length };

@@ -4,11 +4,7 @@ import { generateQuestions } from "@/lib/ai/generate";
 import { REFERENCE_TEXT_LIMIT, type ReferenceMode } from "@/lib/ai/prompt";
 import { log } from "@/lib/log";
 import { withFingerprints } from "@/lib/questions/fingerprint";
-import {
-  type Difficulty,
-  type Options,
-  questionKey,
-} from "@/lib/questions/schema";
+import { type Difficulty, type Options } from "@/lib/questions/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type JobInput = {
@@ -113,14 +109,10 @@ export async function runGenerationJob(jobId: string) {
       {
         provider,
         deadline: started + GENERATION_BUDGET_MS,
-        existingKeys: new Set(
-          (existing ?? []).map((q) =>
-            questionKey({
-              question_text: q.question_text,
-              options: q.options as Options,
-            }),
-          ),
-        ),
+        existing: (existing ?? []).map((q) => ({
+          question_text: q.question_text,
+          options: q.options as Options,
+        })),
       },
     );
 

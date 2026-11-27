@@ -106,7 +106,7 @@ describe("prompt builder", () => {
 
   test("internal generation sends exactly the shared template (self-generation uses the same builder)", async () => {
     const { provider, calls } = fakeProvider([reply([q(1), q(2), q(3)])]);
-    await generateQuestions(base, { provider, existingKeys: new Set() });
+    await generateQuestions(base, { provider, existing: [] });
     expect(calls).toHaveLength(1);
     expect(calls[0].system).toBe(SYSTEM_WRAPPER);
     expect(calls[0].prompt).toBe(
@@ -116,9 +116,12 @@ describe("prompt builder", () => {
 });
 
 describe("generation", () => {
-  const deps = (provider: AIProvider, existing: string[] = []) => ({
+  const deps = (
+    provider: AIProvider,
+    existing: ReturnType<typeof q>[] = [],
+  ) => ({
     provider,
-    existingKeys: new Set(existing),
+    existing,
     retryDelayMs: 0,
   });
 
@@ -238,10 +241,8 @@ describe("generation", () => {
   });
 
   test("duplicate generated questions are rejected (within the set and against existing)", async () => {
-    const { questionKey } = await import("@/lib/questions/schema");
-    const existing = questionKey(q(1) as never);
     const { provider } = fakeProvider([reply([q(1), q(2), q(2), q(3), q(4)])]);
-    const r = await generateQuestions(base, deps(provider, [existing]));
+    const r = await generateQuestions(base, deps(provider, [q(1)]));
     expect(r.questions.map((x) => x.question_text)).toEqual([
       "Question number 2?",
       "Question number 3?",

@@ -20,8 +20,8 @@ import {
   formatFieldError,
   OPTION_LABELS,
   type Options,
-  questionKey,
   readQuestionArray,
+  repeatFinder,
   validateQuestion,
 } from "@/lib/questions/schema";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -88,7 +88,7 @@ const draftToRaw = (d: Draft) => ({
 });
 
 function validateDrafts(drafts: Draft[]): FieldError[][] {
-  const seen = new Map<string, number>();
+  const repeats = repeatFinder<number>();
   return drafts.map((d, i) => {
     const { question, errors } = validateQuestion(
       draftToRaw(d),
@@ -103,15 +103,14 @@ function validateDrafts(drafts: Draft[]): FieldError[][] {
       });
     }
     if (question) {
-      const key = questionKey(question);
-      const first = seen.get(key);
+      const first = repeats.find(question);
       if (first !== undefined) {
         errors.push({
           index: i,
           field: "question_text",
           message: `Duplicate of question ${first + 1}`,
         });
-      } else seen.set(key, i);
+      } else repeats.add(question, i);
     }
     return errors;
   });
