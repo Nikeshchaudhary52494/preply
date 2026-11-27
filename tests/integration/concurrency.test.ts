@@ -1,9 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, test } from "vitest";
 
-process.loadEnvFile(".env.local");
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+import { testEnv } from "../local-env";
+
+const url = testEnv.NEXT_PUBLIC_SUPABASE_URL;
+const admin = createClient(url, testEnv.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 const created: string[] = [];
@@ -17,7 +18,7 @@ async function makeUser(): Promise<{ id: string; client: SupabaseClient }> {
   });
   if (error) throw error;
   created.push(data.user.id);
-  const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const client = createClient(url, testEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     auth: { persistSession: false },
   });
   await client.auth.signInWithPassword({ email, password: "int-password-1" });

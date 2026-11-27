@@ -2,11 +2,12 @@ import type { BrowserContext } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
-process.loadEnvFile(".env.local");
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+import { testEnv } from "../tests/local-env";
 
-export const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+const url = testEnv.NEXT_PUBLIC_SUPABASE_URL;
+const anon = testEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const admin = createClient(url, testEnv.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 

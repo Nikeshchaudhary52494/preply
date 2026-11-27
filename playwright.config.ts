@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { testEnv } from "./tests/local-env";
 
-// Port 3100 so a dev server on 3000 doesn't collide. Needs local Supabase running.
+// Port 3100 so a dev server on 3000 doesn't collide. Builds and runs the app against the
+// local Supabase values in .env.example (overriding .env), never the real project.
 const PORT = 3100;
 
 export default defineConfig({
@@ -26,6 +28,7 @@ export default defineConfig({
       timeout: 240_000,
       // AI calls go to the local mock provider, never a real one.
       env: {
+        ...testEnv,
         APP_URL: `http://localhost:${PORT}`,
         AI_DEFAULT_PROVIDER: "openai",
         OPENAI_API_KEY: "e2e-mock-key",

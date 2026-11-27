@@ -1,4 +1,4 @@
-# MCQ Practice Platform
+# Preply: MCQ practice platform
 
 Exam-focused MCQ practice: AI-generated or imported mock tests, a reliable timed test engine,
 explanations, history, analytics, streaks, and weekly revision of wrong answers. The full
@@ -23,14 +23,18 @@ Prerequisites: Node 22+, npm, Docker.
 npm install
 npx playwright install chromium   # only for E2E tests
 
-# Google OAuth for the local Auth server (see "Google OAuth"):
-cp .env.example supabase/.env      # keep only the SUPABASE_AUTH_EXTERNAL_GOOGLE_* lines
-
+cp .env.example .env               # works as-is against local Supabase; put real values here
 npx supabase start                 # Postgres, Auth, Storage, API; applies all migrations
-npx supabase status -o env         # copy API_URL, ANON_KEY, SERVICE_ROLE_KEY into .env.local
-cp .env.example .env.local         # then fill it in
 npm run dev                        # http://localhost:3000
 ```
+
+Two env files only:
+
+- **`.env.example`** (committed): the template, prefilled with the standard local Supabase
+  development keys. These are public demo keys that only work against `npx supabase start` on
+  your machine. The tests read this file.
+- **`.env`** (gitignored): the real values: your hosted Supabase project, AI keys, database
+  password and Google OAuth client. The Supabase CLI also reads the Google values from it.
 
 The app refuses to start if a required env var is missing or invalid (`src/lib/env.ts`,
 checked at startup by `src/instrumentation.ts`).
@@ -51,7 +55,7 @@ checked at startup by `src/instrumentation.ts`).
 | `AI_DEFAULT_MODEL`                                          | no       | Defaults: `gpt-4.1-mini` (OpenAI), `gemini-2.5-flash` (Gemini). Must support JSON output and image input (for OCR). |
 | `OPENAI_BASE_URL`                                           | no       | OpenAI-compatible gateway. The E2E tests point it at a local mock.                                                  |
 | `AI_GENERATION_ENABLED`                                     | no       | Set `false` during a provider outage. Import, practice and revision keep working.                                   |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`       | local    | Read by `supabase/config.jsonc` from `supabase/.env`.                                                               |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`       | local    | Read by `supabase/config.jsonc` from `.env` (local stack). Production: set in the Supabase dashboard.               |
 
 ## Google OAuth
 
@@ -59,7 +63,7 @@ checked at startup by `src/instrumentation.ts`).
 2. Authorized redirect URIs: the **Supabase** callback, not the app's.
    - Local: `http://127.0.0.1:54321/auth/v1/callback`
    - Production: `https://<project-ref>.supabase.co/auth/v1/callback`
-3. Local: put the ID and secret in `supabase/.env`, then `npx supabase stop && npx supabase start`.
+3. Local: put the ID and secret in `.env`, then `npx supabase stop && npx supabase start`.
 4. Production: Supabase Dashboard → Authentication → Providers → Google. Under URL Configuration, set the
    **Site URL** to `APP_URL` and add `<APP_URL>/**` to the Redirect URLs.
 
@@ -78,7 +82,8 @@ tests use it.
 | `npm run test:e2e`                                       | Playwright, desktop + mobile: import → take → refresh → submit → review, auto-submit, offline sync, AI generation with credits and refunds, references, revision, history and analytics, account deletion, axe WCAG scans |
 | `npm run db:types`                                       | Regenerate `src/lib/supabase/database.types.ts`                                                                                                                                                                           |
 
-E2E runs a production build on port 3100. AI calls go to `e2e/mock-openai.mjs` and never to a real
+Integration and E2E tests use the local values in `.env.example` and refuse to run against anything
+but a local Supabase URL, so `.env` can point at your real project safely. E2E runs a production build on port 3100. AI calls go to `e2e/mock-openai.mjs` and never to a real
 provider.
 
 ## Architecture
