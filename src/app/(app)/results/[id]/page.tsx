@@ -121,10 +121,10 @@ export default async function ResultPage(props: PageProps<"/results/[id]">) {
             }
             aria-current={filter === key ? "page" : undefined}
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm",
+              "rounded-full px-3.5 py-1.5 text-sm",
               filter === key
-                ? "bg-lime border-lime-strong font-semibold"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent",
+                ? "bg-lime font-semibold"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {label} (

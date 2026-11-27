@@ -1,22 +1,18 @@
+import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { formatAccuracy, formatDateTime } from "@/lib/format";
+import { todayIn } from "@/lib/analytics/calendar";
+import { formatAccuracy, formatDate } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { startRevision } from "./actions";
-import { NativeSelect } from "@/components/ui/native-select";
 
 export const metadata: Metadata = { title: "Weekly revision" };
 
+const MAX_PER_SESSION = 50;
 const one = (v: string | string[] | undefined) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : undefined;
 
@@ -31,83 +27,78 @@ export default async function RevisionPage(props: PageProps<"/revision">) {
     getMyProfile(),
     supabase.rpc("revision_eligible"),
     supabase.rpc("revision_eligible", { p_exam: exam, p_topic: topic }),
-    supabase.rpc("test_history", { p_type: "revision", p_limit: 10 }),
+    supabase.rpc("test_history", { p_type: "revision", p_limit: 5 }),
   ]);
   const everything = all.data ?? [];
   const eligible = filtered.data ?? [];
-  const exams = [...new Set(everything.map((e) => e.exam_name))].sort();
-  const topics = [...new Set(everything.map((e) => e.topic))].sort();
+
+  // Exam · topic groups with counts, for the filter chips.
+  const counts = new Map<string, number>();
+  for (const e of everything) {
+    const key = `${e.exam_name}\u0000${e.topic}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const groups = [...counts].map(([key, n]) => {
+    const [examName, topicName] = key.split("\u0000");
+    return { examName, topicName, n };
+  });
+
+  const today = todayIn(profile.timezone);
+  const whenWrong = (iso: string) => {
+    const day = new Intl.DateTimeFormat("en-CA", {
+      timeZone: profile.timezone,
+    }).format(new Date(iso));
+    const days = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+    return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
+  };
+  const n = eligible.length;
+  const selection =
+    exam && topic
+      ? `${exam} · ${topic}`
+      : groups.length === 1
+        ? `${groups[0].examName} · ${groups[0].topicName}`
+        : "All topics";
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Weekly revision</h1>
         <p className="text-muted-foreground text-sm">
-          Questions you answered incorrectly in the last 7 days. A question
-          stays here until you answer it correctly in a revision test. Your
-          original attempts are never changed, and revision is free.
+          Questions you got wrong in the last 7 days. Answer one correctly here
+          and it&apos;s cleared.
         </p>
       </div>
 
       {!everything.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Nothing to revise this week</CardTitle>
-            <CardDescription>
-              {sp.empty
-                ? "There are no eligible questions for that selection. "
-                : ""}
-              You have no wrong answers from the last 7 days. Take a new test to
-              find topics to work on.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/tests/new" className={buttonVariants()}>
-              Create a test
-            </Link>
-          </CardContent>
-        </Card>
+        <section className="bg-muted space-y-3 rounded-[2rem] p-8 text-center">
+          <h2 className="text-xl font-bold tracking-tight">
+            Nothing to revise this week
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {sp.empty ? "There are no questions for that selection. " : ""}
+            No wrong answers from the last 7 days. Take a test to find what to
+            work on.
+          </p>
+          <Link href="/tests/new" className={buttonVariants()}>
+            Create a test
+          </Link>
+        </section>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {eligible.length} question{eligible.length === 1 ? "" : "s"} to
-              revise
-            </CardTitle>
-            <CardDescription>
-              About 1 minute per question. Duplicates are never repeated within
-              a session.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form className="grid gap-3 sm:grid-cols-3 sm:items-end">
-              <div className="space-y-1.5">
-                <Label htmlFor="exam">Exam</Label>
-                <NativeSelect id="exam" name="exam" defaultValue={exam ?? ""}>
-                  <option value="">All exams</option>
-                  {exams.map((e) => (
-                    <option key={e}>{e}</option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="topic">Topic</Label>
-                <NativeSelect
-                  id="topic"
-                  name="topic"
-                  defaultValue={topic ?? ""}
-                >
-                  <option value="">All topics</option>
-                  {topics.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <Button type="submit" variant="outline">
-                Filter
-              </Button>
-            </form>
-
+        <>
+          <section className="bg-lime flex flex-wrap items-end justify-between gap-6 rounded-[2rem] p-6 sm:p-8">
+            <div>
+              <p className="text-sm font-medium">{selection}</p>
+              <p className="mt-1 text-lg">
+                <span className="text-5xl font-bold tracking-tight tabular-nums">
+                  {n}
+                </span>{" "}
+                question{n === 1 ? "" : "s"} to revise
+              </p>
+              <p className="text-foreground/70 mt-1 text-sm">
+                About {Math.min(n, MAX_PER_SESSION)} min · free · your original
+                answers stay as they were
+              </p>
+            </div>
             <form action={startRevision}>
               <input
                 type="hidden"
@@ -116,66 +107,125 @@ export default async function RevisionPage(props: PageProps<"/revision">) {
               />
               {exam && <input type="hidden" name="exam" value={exam} />}
               {topic && <input type="hidden" name="topic" value={topic} />}
-              <Button type="submit" size="lg" disabled={!eligible.length}>
-                Start revision ({Math.min(eligible.length, 50)} questions)
+              <Button type="submit" size="lg" disabled={!n}>
+                Start revision
               </Button>
             </form>
+          </section>
 
-            <ul className="divide-y text-sm">
-              {eligible.slice(0, 20).map((e) => (
-                <li key={e.queue_id} className="py-2">
-                  <p className="line-clamp-2">{e.question_text}</p>
-                  <p className="text-muted-foreground text-xs">
-                    {e.exam_name} · {e.topic} · last wrong{" "}
-                    {formatDateTime(e.last_attempt_at, profile.timezone)}
-                  </p>
-                </li>
+          {groups.length > 1 && (
+            <nav aria-label="Filter by topic" className="flex flex-wrap gap-2">
+              <Chip href="/revision" active={!exam && !topic}>
+                All ({everything.length})
+              </Chip>
+              {groups.map((g) => (
+                <Chip
+                  key={`${g.examName}-${g.topicName}`}
+                  href={`/revision?${new URLSearchParams({ exam: g.examName, topic: g.topicName })}`}
+                  active={exam === g.examName && topic === g.topicName}
+                >
+                  {g.examName} · {g.topicName} ({g.n})
+                </Chip>
               ))}
-            </ul>
-          </CardContent>
-        </Card>
+            </nav>
+          )}
+
+          {n > 0 && (
+            <details className="group rounded-3xl border">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-medium">
+                See the {n} question{n === 1 ? "" : "s"}
+                <ChevronDown
+                  className="text-muted-foreground size-4 transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <ul className="divide-y border-t">
+                {eligible.slice(0, MAX_PER_SESSION).map((e) => (
+                  <li
+                    key={e.queue_id}
+                    className="flex items-center gap-4 px-5 py-3 text-sm"
+                  >
+                    <span
+                      className="min-w-0 flex-1 truncate"
+                      title={e.question_text}
+                    >
+                      {e.question_text}
+                    </span>
+                    <span className="text-muted-foreground shrink-0 text-xs">
+                      {whenWrong(e.last_attempt_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Previous revision tests</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {past.data?.length ? (
-            <ul className="divide-y text-sm">
-              {past.data.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={
-                      r.status === "submitted"
-                        ? `/results/${r.id}`
-                        : `/tests/${r.id}`
-                    }
-                    className="hover:bg-muted/50 -mx-2 flex justify-between gap-3 rounded-md px-2 py-2"
-                  >
-                    <span>
-                      {formatDateTime(
-                        r.submitted_at ?? r.created_at,
-                        profile.timezone,
-                      )}{" "}
+      {past.data?.length ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold tracking-tight">
+            Previous revision tests
+          </h2>
+          <ul className="divide-y rounded-3xl border">
+            {past.data.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={
+                    r.status === "submitted"
+                      ? `/results/${r.id}`
+                      : `/tests/${r.id}`
+                  }
+                  className="hover:bg-muted/50 flex items-center justify-between gap-3 px-5 py-3 text-sm"
+                >
+                  <span>
+                    {formatDate(
+                      r.submitted_at ?? r.created_at,
+                      profile.timezone,
+                    )}
+                    <span className="text-muted-foreground">
+                      {" "}
                       · {r.question_count} questions
                     </span>
-                    <span className="tabular-nums">
-                      {r.status === "submitted"
-                        ? `${formatAccuracy(r.accuracy)} corrected`
-                        : "Not finished"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              No revision tests yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+                  </span>
+                  {r.status === "submitted" ? (
+                    <Badge variant="secondary">
+                      {formatAccuracy(r.accuracy)} corrected
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline">Not finished</Badge>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
+  );
+}
+
+function Chip({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "rounded-full px-3.5 py-1.5 text-sm transition-colors",
+        active
+          ? "bg-lime text-foreground font-semibold"
+          : "bg-muted text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {children}
+    </Link>
   );
 }

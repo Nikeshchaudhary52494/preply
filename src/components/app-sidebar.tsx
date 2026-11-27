@@ -66,10 +66,10 @@ function SidebarContent({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-full border px-3.5 py-2 text-sm transition-colors",
+                  "flex items-center gap-3 rounded-full px-3.5 py-2 text-sm transition-colors",
                   active
-                    ? "bg-lime border-lime-strong text-foreground font-semibold"
-                    : "text-muted-foreground hover:bg-background hover:text-foreground border-transparent",
+                    ? "bg-lime text-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-background hover:text-foreground",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />

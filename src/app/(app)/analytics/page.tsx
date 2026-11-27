@@ -87,10 +87,10 @@ export default async function AnalyticsPage(props: PageProps<"/analytics">) {
               href={`/analytics?range=${r}`}
               aria-current={r === days ? "page" : undefined}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-sm",
+                "rounded-full px-3.5 py-1.5 text-sm",
                 r === days
-                  ? "bg-lime border-lime-strong font-semibold"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent",
+                  ? "bg-lime font-semibold"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               {r === 365 ? "1 year" : `${r} days`}

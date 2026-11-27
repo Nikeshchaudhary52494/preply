@@ -31,6 +31,7 @@ test.describe("weekly revision", () => {
 
     await page.goto("/revision");
     await expect(page.getByText("1 question to revise")).toBeVisible();
+    await page.getByText("See the 1 question").click();
     await expect(
       page.getByText("Choose the synonym of 'Candid'."),
     ).toBeVisible();
@@ -64,4 +65,28 @@ test.describe("weekly revision", () => {
     await page.goto("/revision");
     await expect(page.getByText("1 question to revise")).toBeVisible();
   });
+});
+
+test("revision page layout (screenshot)", async ({ page, context }, info) => {
+  const email = `e2e-revshot-${Date.now()}@example.test`;
+  await signIn(context, email);
+  await page.goto("/import");
+  await page.getByLabel("Question JSON").fill(JSON.stringify(sampleQuestions));
+  await page.getByRole("button", { name: "Parse and preview" }).click();
+  await page.getByRole("button", { name: /Create test/ }).click();
+  await page.getByRole("button", { name: "Start test" }).click();
+  await page.getByText("Secretive").click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByText("Wordy").click();
+  await expect(page.getByText("All answers saved")).toBeVisible();
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByRole("button", { name: "Submit test" }).click();
+  await page.waitForURL("**/results/**");
+  await page.goto("/revision");
+  await page.getByText("See the 2 questions").click();
+  await page.screenshot({
+    path: info.outputPath("revision.png"),
+    fullPage: true,
+  });
+  await deleteUser(email);
 });
