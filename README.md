@@ -153,8 +153,10 @@ supabase/tests/          pgTAP
      where its answer matches the key are kept.
   3. Dropped questions are replaced by the next round. If the check call fails, the batch isn't used.
 
-  The check adds one AI call per batch: an estimated 30–60% more AI cost and some extra wait (not yet
-  measured). Imported questions (pasted JSON, admin challenges) are not checked.
+  Measured on one 25-question Hard reasoning test (gpt-5.6-luna): the check dropped 5 of 29 generated
+  questions (4 genuinely wrong, 1 false alarm). AI cost went from about US$0.014 to $0.027 and the wait
+  from about 55 s to 140 s, mostly because of the extra top-up rounds. Imported questions (pasted JSON,
+  admin challenges) are not checked.
 
 ## Operations
 
